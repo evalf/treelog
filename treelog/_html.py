@@ -12,7 +12,11 @@ from .proto import Level, Data
 
 
 class HtmlLog:
-    """Output html nested lists."""
+    """Output html nested lists.
+
+    Set inline_assets=True to embed the CSS and JavaScript in the HTML file.
+    Files attached to log messages are still written separately.
+    """
 
     def __init__(
         self,
@@ -22,13 +26,20 @@ class HtmlLog:
         title: typing.Optional[str] = None,
         htmltitle: typing.Optional[str] = None,
         favicon: typing.Optional[str] = None,
+        inline_assets: bool = False,
     ) -> None:
         self._path = makedirs(dirpath)
         self.filename, self._file = non_existent(
             self._path, sequence(filename), lambda p: p.open("x", encoding="utf-8")
         )
-        css = self._write_hash(CSS.encode(), ".css")
-        js = self._write_hash(JS.encode(), ".js")
+        if inline_assets:
+            css = f"<style>{CSS}</style>"
+            js = f"<script>{JS}</script>"
+        else:
+            stylesheet = self._write_hash(CSS.encode(), ".css")
+            script = self._write_hash(JS.encode(), ".js")
+            css = f'<link rel="stylesheet" type="text/css" href="{stylesheet}"/>'
+            js = f'<script src="{script}"></script>'
         if title is None:
             title = " ".join(sys.argv)
         if htmltitle is None:
@@ -119,8 +130,8 @@ HTMLHEAD = """\
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no"/>
 <title>{title}</title>
-<script src="{js}"></script>
-<link rel="stylesheet" type="text/css" href="{css}"/>
+{js}
+{css}
 <link rel="icon" href="{favicon}"/>
 </head>
 <body>

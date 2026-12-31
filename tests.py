@@ -182,6 +182,19 @@ class DataLog(unittest.TestCase):
 
 
 class HtmlLog(unittest.TestCase):
+    def test_inline_assets(self):
+        from treelog._html import CSS, JS
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with treelog.HtmlLog(tmpdir, inline_assets=True) as log:
+                log.write("inline test", Level.info)
+            self.assertEqual(os.listdir(tmpdir), [log.filename])
+            with open(os.path.join(tmpdir, log.filename), encoding="utf-8") as f:
+                contents = f.read()
+            self.assertIn(f"<style>{CSS}</style>", contents)
+            self.assertIn(f"<script>{JS}</script>", contents)
+            self.assertIn("inline test", contents)
+
     def test_output(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             with treelog.HtmlLog(tmpdir, title="test") as htmllog, treelog.set(htmllog):
